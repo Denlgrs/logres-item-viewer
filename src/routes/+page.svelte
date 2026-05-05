@@ -4,6 +4,7 @@
 	let hunterId = $state('');
 	let name = $state('');
 	let itemCounts: Record<string, number> = $state({});
+	let charaInfoFetchFailed = $state(false);
 
 	const getCharaInfoFromHuterId = async (hunterId: string, world: number) => {
 		const normalizedId = hunterId.replaceAll('-', ''); // ハイフンを削除して正規化
@@ -73,9 +74,11 @@
 			const charInfo = await tryServers();
 
 			if (!charInfo) {
-				console.log('failed');
+				charaInfoFetchFailed = true;
 				return;
 			}
+
+			charaInfoFetchFailed = false;
 			console.log(charInfo.CUID);
 			name = charInfo.Name;
 
@@ -85,6 +88,9 @@
 	>
 </div>
 
+{#if charaInfoFetchFailed}
+	<p>プレイヤー情報の取得に失敗しました。ハンターIDが間違っているかもしれません。</p>
+{/if}
 <p>{name}</p>
 <ul>
 	{#each Object.entries(itemCounts) as [item, count] (item)}
