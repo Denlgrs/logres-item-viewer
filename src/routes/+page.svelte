@@ -1,8 +1,19 @@
 <script lang="ts">
 	// import data from '$lib/item_data.json';
 
-	const retrieveItems = async (cuid: string) => {
-		const response = await fetch(`/api/items/${cuid}`);
+	let hunterId = $state('');
+	let name = $state('');
+	let itemCounts: Record<string, number> = $state({});
+
+	const getCharaInfoFromHuterId = async (hunterId: string, world: number) => {
+		const normalizedId = hunterId.replaceAll('-', ''); // ハイフンを削除して正規化
+		const response = await fetch(`/api/searchplayer?hunterId=${normalizedId}&world=${world}`);
+		const data = await response.json();
+		return data.body;
+	};
+
+	const retrieveItems = async (cuid: string, world: number) => {
+		const response = await fetch(`/api/items?cuid=${cuid}&world=${world}`);
 
 		if (!response.ok) {
 			throw new Error('Failed to retrieve items');
@@ -41,11 +52,42 @@
 	};
 </script>
 
-<button
-	onclick={async () => {
-		const data = await retrieveItems('649365736492912552');
+<div>
+	<input type="text" placeholder="ハンターIDを入力" bind:value={hunterId} />
+	<button
+		onclick={async () => {
+			// 両サーバ試す
+			const tryServers = async () => {
+				for (const world of [9, 14]) {
+					const charInfo = await getCharaInfoFromHuterId(hunterId, world);
 
-		console.log(data);
-		console.log(countItems(getItemNames(data)));
-	}}>アイテム数をカウント</button
->
+					if (charInfo) {
+						charInfo['world'] = world;
+						return charInfo;
+					}
+				}
+
+				return null;
+			};
+
+			const charInfo = await tryServers();
+
+			if (!charInfo) {
+				console.log('failed');
+				return;
+			}
+			console.log(charInfo.CUID);
+			name = charInfo.Name;
+
+			const items = await retrieveItems(charInfo.CUID, charInfo.world);
+			itemCounts = countItems(getItemNames(items));
+		}}>アイテム取得</button
+	>
+</div>
+
+<p>{name}</p>
+<ul>
+	{#each Object.entries(itemCounts) as [item, count] (item)}
+		<li>{item}: {count}</li>
+	{/each}
+</ul>
