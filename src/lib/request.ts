@@ -1,5 +1,15 @@
 import { json } from '@sveltejs/kit';
 
+type ResponseItem = {
+	body: {
+		id: string;
+		name: string;
+		rarelity: number;
+		element: string;
+		category: number;
+	};
+};
+
 export async function sendPostRequest(
 	urlPath: string,
 	world: number,
@@ -20,10 +30,10 @@ export async function sendPostRequest(
 		return json({ error: res.status }, { status: res.status });
 	}
 
-	const data = await res.json();
+	const data: ResponseItem[] = await res.json();
 
 	return json({
-		body: data?.[0]?.body ?? null
+		body: data.map((d) => d.body)
 	});
 }
 

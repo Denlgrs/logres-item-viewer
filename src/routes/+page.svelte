@@ -20,15 +20,40 @@
 		return data.body;
 	};
 
-	const retrieveItems = async (cuid: string, world: number) => {
-		const response = await fetch(`/api/items?cuid=${cuid}&world=${world}`);
+	type ItemRequest = {
+		cuid: string;
+		world: number;
+		box: number;
+		wearing: boolean;
+	};
+
+	type Item = {
+		id: string;
+		name: string;
+		rarelity: number;
+		element: string;
+		category: number;
+	};
+	type ResponseItem = {
+		body: Item[][];
+	};
+
+	async function retrieveItems(requests: ItemRequest[]) {
+		const response = await fetch('/api/items', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(requests)
+		});
 
 		if (!response.ok) {
 			throw new Error('Failed to retrieve items');
 		}
 
-		return await response.json().then((res) => res.body);
-	};
+		const res: ResponseItem = await response.json();
+		return res.body; // [アイテム配列1, アイテム配列2...]
+	}
 
 	const removeRarity = (itemName: string) => {
 		// 最初のスペースの右側以降を取得
@@ -64,8 +89,22 @@
 			return {};
 		}
 
-		const items = await retrieveItems(charaInfo.CUID, charaInfo.world);
-		return countItems(getItemNames(items));
+		const itemBox = 100;
+		const equippedArmorBox = 20101;
+		const auxUniversalBox = 20102;
+		const auxArmorBox = 20105;
+		const auxAccessoryBox = 20106;
+		const requests = [
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: itemBox, wearing: false }, // アイテムボックス
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: 0, wearing: true }, // 装備中の武器
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: equippedArmorBox, wearing: false }, // 装備中の防具アクセ
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxUniversalBox, wearing: false }, // 装備中の防具アクセ
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxArmorBox, wearing: false }, // 装備中の防具アクセ
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxAccessoryBox, wearing: false } // 装備中の防具アクセ
+		];
+		const items = await retrieveItems(requests);
+
+		return countItems(getItemNames(items.flat()));
 	};
 
 	let itemCountsPromise: Promise<Record<string, number>> = $derived(
