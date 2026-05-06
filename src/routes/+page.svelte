@@ -1,6 +1,6 @@
 <script lang="ts">
 	// import data from '$lib/item_data.json';
-	import { fade, fly } from 'svelte/transition';
+	import { fly } from 'svelte/transition';
 
 	type CharInfo = {
 		CUID: string;
@@ -176,22 +176,37 @@
 	{/if}
 
 	{#if loadingChara}
-		<div class="space-y-2">
-			<div class="placeholder w-32 animate-pulse"></div>
+		<div class="w-96 animate-pulse space-y-4 card p-6">
+			<div class="h-6 placeholder w-32"></div>
+			<div class="h-4 placeholder w-24"></div>
 		</div>
-	{:else}
-		{#key charaInfo?.Name}
-			{#if charaInfo}
-				<div in:fade={{ duration: 300 }}>
-					<p>名前：{charaInfo.Name}</p>
-				</div>
-			{/if}
-		{/key}
+	{:else if charaInfo}
+		<div
+			class="w-80 card p-4 text-center transition-all duration-300
+			       hover:scale-105 hover:shadow-xl"
+			in:fly={{ y: 20, duration: 300 }}
+		>
+			<!-- 名前） -->
+			<h2 class="text-2xl font-bold tracking-wide">
+				{charaInfo.Name}
+			</h2>
+
+			<!-- サブ情報 -->
+			<p class="mt-1 text-sm opacity-60">
+				{charaInfo.world == 9 ? 'マンドラ' : 'キノポ'}サーバー
+			</p>
+
+			<!-- 区切り -->
+			<div class="divider my-3"></div>
+		</div>
 	{/if}
 </div>
 
 <div class="px-20 py-4">
 	{#await itemCountsPromise}
+		<div class="flex justify-center py-4">
+			<p class="text-xs opacity-50">装備データを解析中...</p>
+		</div>
 		<div class="space-y-2">
 			{#each Array(8)}
 				<div class="h-6 placeholder animate-pulse"></div>
