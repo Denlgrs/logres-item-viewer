@@ -98,9 +98,9 @@
 			{ cuid: charaInfo.CUID, world: charaInfo.world, box: itemBox, wearing: false }, // アイテムボックス
 			{ cuid: charaInfo.CUID, world: charaInfo.world, box: 0, wearing: true }, // 装備中の武器
 			{ cuid: charaInfo.CUID, world: charaInfo.world, box: equippedArmorBox, wearing: false }, // 装備中の防具アクセ
-			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxUniversalBox, wearing: false }, // 装備中の防具アクセ
-			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxArmorBox, wearing: false }, // 装備中の防具アクセ
-			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxAccessoryBox, wearing: false } // 装備中の防具アクセ
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxUniversalBox, wearing: false }, // 補助枠(制限なし)
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxArmorBox, wearing: false }, // 補助枠(防具)
+			{ cuid: charaInfo.CUID, world: charaInfo.world, box: auxAccessoryBox, wearing: false } // 補助枠(アクセサリー)
 		];
 		const items = await retrieveItems(requests);
 
@@ -190,8 +190,7 @@
 	{/if}
 </div>
 
-<div class="px-20">
-	<!-- 1. Keyを await の外側に移動 -->
+<div class="px-20 py-4">
 	{#await itemCountsPromise}
 		<div class="space-y-2">
 			{#each Array(8)}
@@ -202,7 +201,6 @@
 		<table class="table caption-bottom">
 			<tbody class="[&>tr]:hover:preset-tonal-primary">
 				{#each Object.entries(itemCounts) as [item, count], i (item)}
-					<!-- 2. in:fly に |global をつける（Svelte 5でより確実に動かすため） -->
 					<tr in:fly|global={{ y: 10, duration: 80, delay: i * 30 }}>
 						<td>{item}</td>
 						<td class="text-right">{count}</td>
