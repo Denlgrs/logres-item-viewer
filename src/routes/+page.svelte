@@ -1,12 +1,17 @@
 <script lang="ts">
 	// import data from '$lib/item_data.json';
+	import { fade, fly } from 'svelte/transition';
+
+	type CharInfo = {
+		CUID: string;
+		Name: string;
+		world: number;
+	};
 
 	let hunterId = $state('');
-	let name = $state('');
-	let itemCounts: Record<string, number> = $state({});
+	let charaInfo: CharInfo | null = $state(null);
 	let charaInfoFetchFailed = $state(false);
 	let loadingChara = $state(false);
-	let loadingItems = $state(false);
 
 	const getCharaInfoFromHuterId = async (hunterId: string, world: number) => {
 		const normalizedId = hunterId.replaceAll('-', ''); // ハイフンを削除して正規化
@@ -53,20 +58,41 @@
 
 		return result;
 	};
+
+	const retrieveAndCountItems = async (charaInfo: CharInfo | null) => {
+		if (!charaInfo) {
+			return {};
+		}
+
+		const items = await retrieveItems(charaInfo.CUID, charaInfo.world);
+		return countItems(getItemNames(items));
+	};
+
+	let itemCountsPromise: Promise<Record<string, number>> = $derived(
+		retrieveAndCountItems(charaInfo)
+	);
 </script>
 
-<div>
-	<input type="text" placeholder="ハンターIDを入力" bind:value={hunterId} />
+<div class="mx-auto flex w-96 justify-center gap-4 py-4">
+	<input
+		type="text"
+		placeholder="ハンターIDを入力"
+		bind:value={hunterId}
+		class="w-full rounded-lg border border-gray-300
+         px-4 py-2 transition
+         focus:ring-2 focus:ring-blue-500 focus:outline-none"
+	/>
 	<button
+		class="btn preset-filled px-4"
 		onclick={async () => {
 			// 両サーバ試す
 			const tryServers = async () => {
 				for (const world of [9, 14]) {
-					const charInfo = await getCharaInfoFromHuterId(hunterId, world);
+					const charaInfo = await getCharaInfoFromHuterId(hunterId, world);
 
-					if (charInfo) {
-						charInfo['world'] = world;
-						return charInfo;
+					if (charaInfo) {
+						charaInfo['world'] = world;
+						return charaInfo;
 					}
 				}
 
@@ -74,40 +100,76 @@
 			};
 
 			loadingChara = true;
-			const charInfo = await tryServers();
+			charaInfo = await tryServers();
 			loadingChara = false;
 
-			if (!charInfo) {
+			if (!charaInfo) {
 				charaInfoFetchFailed = true;
 				return;
 			}
 
 			charaInfoFetchFailed = false;
-			console.log(charInfo.CUID);
-			name = charInfo.Name;
-
-			loadingItems = true;
-			const items = await retrieveItems(charInfo.CUID, charInfo.world);
-			itemCounts = countItems(getItemNames(items));
-			loadingItems = false;
+			console.log(charaInfo.CUID);
 		}}>アイテム取得</button
 	>
 </div>
 
-{#if charaInfoFetchFailed}
-	<p>プレイヤー情報の取得に失敗しました。ハンターIDが間違っているかもしれません。</p>
-{/if}
+<!-- <div>
+	<button
+		onclick={() => {
+			// charaInfo = { CUID: '649365736492912552', Name: 'aaa', world: 9 };
 
-{#if loadingChara}
-	<p>キャラクター情報取得中...</p>
-{/if}
-<p>{name}</p>
+			const temp = async () => {
+				return countItems(getItemNames(data));
+			};
+			itemCountsPromise = temp();
+		}}
+	>
+		テストボタン
+	</button>
+</div> -->
 
-{#if loadingItems}
-	<p>アイテム取得中...</p>
-{/if}
-<ul>
-	{#each Object.entries(itemCounts) as [item, count] (item)}
-		<li>{item}: {count}</li>
-	{/each}
-</ul>
+<div class="flex justify-center">
+	{#if charaInfoFetchFailed}
+		<p class="text-red-500">
+			プレイヤー情報の取得に失敗しました。ハンターIDが間違っているかもしれません。
+		</p>
+	{/if}
+
+	{#if loadingChara}
+		<div class="space-y-2">
+			<div class="placeholder w-32 animate-pulse"></div>
+		</div>
+	{:else}
+		{#key charaInfo?.Name}
+			{#if charaInfo}
+				<div in:fade={{ duration: 300 }}>
+					<p>名前：{charaInfo.Name}</p>
+				</div>
+			{/if}
+		{/key}
+	{/if}
+</div>
+
+<div class="px-20">
+	<!-- 1. Keyを await の外側に移動 -->
+	{#await itemCountsPromise}
+		<div class="space-y-2">
+			{#each Array(8)}
+				<div class="h-6 placeholder animate-pulse"></div>
+			{/each}
+		</div>
+	{:then itemCounts}
+		<table class="table caption-bottom">
+			<tbody class="[&>tr]:hover:preset-tonal-primary">
+				{#each Object.entries(itemCounts) as [item, count], i (item)}
+					<!-- 2. in:fly に |global をつける（Svelte 5でより確実に動かすため） -->
+					<tr in:fly|global={{ y: 10, duration: 80, delay: i * 30 }}>
+						<td>{item}</td>
+						<td class="text-right">{count}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	{/await}
+</div>
