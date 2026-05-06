@@ -153,6 +153,11 @@
 	>
 </div>
 
+<svelte:head>
+	<link rel="icon" href="/favicon.ico" />
+	<title>ログレスアイテムビューア</title>
+</svelte:head>
+
 <!-- <div>
 	<button
 		onclick={() => {
