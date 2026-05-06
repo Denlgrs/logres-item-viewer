@@ -1,14 +1,31 @@
-// src/routes/api/items/[cuid]/+server.ts
-import { sendPostRequest } from '$lib/request';
+import { json } from '@sveltejs/kit';
+import { sendPostRequest } from '$lib/request.js';
 
-export async function GET({ url }) {
-	const cuid = url.searchParams.get('cuid');
-	const world = Number(url.searchParams.get('world'));
+type ItemRequest = {
+	cuid: string;
+	world: number;
+	box: number;
+	wearing: boolean;
+};
+
+export async function POST({ request }) {
+	const requests: ItemRequest[] = await request.json();
+
+	if (!requests.length) {
+		return json({ body: [] });
+	}
+
+	// 今回は1つのcuid想定
+	const { cuid, world } = requests[0];
 
 	const urlPath = `/lfsapi/item/${cuid}`;
-	const box = '100';
 
-	const param = [{ x: 'c', b: box, a: '', t: '' }];
+	const param = requests.map((r) => {
+		if (r.wearing) {
+			return { x: 'w', a: '', t: '', o: '' };
+		}
+		return { x: 'c', b: String(r.box), a: '', t: '' };
+	});
 
 	const body = {
 		x: JSON.stringify(param)
